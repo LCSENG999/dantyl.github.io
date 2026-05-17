@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>边坡坍塌土压力监测系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+        }
+        .glow-effect {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="text-slate-200 font-sans">
+    <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <!-- 顶部标题栏 -->
+        <header class="mb-6">
+            <div class="bg-slate-800 rounded-xl p-4 card-shadow border border-slate-700">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-slate-100">边坡坍塌 - 土压力实时监测看板</h1>
+                            <p class="text-slate-400 text-sm">监测日期：2025年01月01日 | 传感器编号：SP-001</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1 px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-sm font-medium">
+                            <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                            超量程预警
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 统计卡片区域 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <!-- 当前土压力 -->
+            <div class="bg-slate-800 rounded-xl p-5 card-shadow border border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm">当前土压力</span>
+                    <div class="w-8 h-8 bg-red-500/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span id="currentValue" class="text-3xl font-bold text-red-400">&gt;200</span>
+                    <span class="text-slate-400 text-sm">kPa</span>
+                </div>
+                <p class="text-red-400 text-xs mt-1">传感器已超量程</p>
+            </div>
+
+            <!-- 最大值 -->
+            <div class="bg-slate-800 rounded-xl p-5 card-shadow border border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm">今日最大值</span>
+                    <div class="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span id="maxValue" class="text-3xl font-bold text-orange-400">190</span>
+                    <span class="text-slate-400 text-sm">kPa</span>
+                </div>
+                <p class="text-slate-500 text-xs mt-1">发生于 19:00</p>
+            </div>
+
+            <!-- 状态 -->
+            <div class="bg-slate-800 rounded-xl p-5 card-shadow border border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm">监测状态</span>
+                    <div class="w-8 h-8 bg-red-500/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-2xl font-bold text-red-400">危险</span>
+                </div>
+                <p class="text-red-400 text-xs mt-1">边坡失稳风险极高</p>
+            </div>
+
+            <!-- 监测时长 -->
+            <div class="bg-slate-800 rounded-xl p-5 card-shadow border border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm">监测时长</span>
+                    <div class="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-3xl font-bold text-blue-400">24</span>
+                    <span class="text-slate-400 text-sm">小时</span>
+                </div>
+                <p class="text-slate-500 text-xs mt-1">连续正常运行</p>
+            </div>
+        </section>
+
+        <!-- 曲线图区域 -->
+        <section class="bg-slate-800 rounded-xl p-5 card-shadow border border-slate-700 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-slate-100">土压力变化趋势图</h2>
+                <div class="flex items-center gap-4 text-sm">
+                    <span class="flex items-center gap-1">
+                        <span class="w-3 h-3 bg-emerald-500/50 rounded"></span>
+                        <span class="text-slate-400">正常区间</span>
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <span class="w-3 h-3 bg-orange-500/50 rounded"></span>
+                        <span class="text-slate-400">突变阶段</span>
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <span class="w-3 h-3 bg-red-500/50 rounded"></span>
+                        <span class="text-slate-400">超量程</span>
+                    </span>
+                </div>
+            </div>
+            <div class="h-80">
+                <canvas id="pressureChart"></canvas>
+            </div>
+        </section>
+
+        <!-- 数据表区域 -->
+        <section class="bg-slate-800 rounded-xl p-5 card-shadow border border-slate-700">
+            <h2 class="text-lg font-semibold text-slate-100 mb-4">逐小时监测数据表</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-700">
+                            <th class="text-left py-3 px-4 text-slate-400 font-medium">时间</th>
+                            <th class="text-left py-3 px-4 text-slate-400 font-medium">土压力 (kPa)</th>
+                            <th class="text-left py-3 px-4 text-slate-400 font-medium">状态</th>
+                            <th class="text-left py-3 px-4 text-slate-400 font-medium">备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable">
+                        <!-- 数据将通过JS动态填充 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 页脚 -->
+        <footer class="mt-6 text-center text-slate-500 text-sm">
+            <p>边坡安全监测系统 v2.0 | 数据更新时间：2025-01-01 23:00</p>
+        </footer>
+    </div>
+
+    <script>
+        // 生成24小时监测数据
+        function generateMonitoringData() {
+            const data = [];
+            const labels = [];
+            
+            for (let hour = 0; hour < 24; hour++) {
+                const timeLabel = `${hour.toString().padStart(2, '0')}:00`;
+                labels.push(timeLabel);
+                
+                let value;
+                let status;
+                let note;
+                
+                if (hour >= 0 && hour <= 17) {
+                    // 00:00-17:00: 稳定在80-90kPa，±3kPa波动
+                    const baseValue = 85;
+                    const fluctuation = (Math.random() - 0.5) * 6; // ±3kPa
+                    value = Math.round((baseValue + fluctuation) * 10) / 10;
+                    status = 'normal';
+                    note = '正常波动';
+                } else if (hour === 18) {
+                    // 18:00: 开始受压
+                    value = 140;
+                    status = 'warning';
+                    note = '压力快速上升';
+                } else if (hour === 19) {
+                    // 19:00: 达到190kPa
+                    value = 190;
+                    status = 'warning';
+                    note = '极速受压阶段';
+                } else {
+                    // 20:00-23:00: 超量程
+                    value = null;
+                    status = 'danger';
+                    note = '超过传感器量程';
+                }
+                
+                data.push({
+                    hour: hour,
+                    time: timeLabel,
+                    value: value,
+                    status: status,
+                    note: note
+                });
+            }
+            
+            return { data, labels };
+        }
+
+        const { data: monitoringData, labels: chartLabels } = generateMonitoringData();
+
+        // 填充数据表
+        function renderDataTable() {
+            const tbody = document.getElementById('dataTable');
+            tbody.innerHTML = '';
+            
+            monitoringData.forEach(item => {
+                const row = document.createElement('tr');
+                
+                let valueClass = '';
+                let statusText = '';
+                let statusClass = '';
+                let rowClass = '';
+                
+                if (item.status === 'normal') {
+                    valueClass = 'text-emerald-400';
+                    statusText = '正常';
+                    statusClass = 'text-emerald-400 bg-emerald-500/20';
+                } else if (item.status === 'warning') {
+                    valueClass = 'text-orange-400';
+                    statusText = '预警';
+                    statusClass = 'text-orange-400 bg-orange-500/20';
+                } else {
+                    valueClass = 'text-red-400 font-bold';
+                    statusText = '危险';
+                    statusClass = 'text-red-400 bg-red-500/20';
+                    rowClass = 'bg-red-500/10';
+                }
+                
+                row.className = `border-b border-slate-700/50 hover:bg-slate-700/30 ${rowClass}`;
+                row.innerHTML = `
+                    <td class="py-3 px-4 text-slate-300">${item.time}</td>
+                    <td class="py-3 px-4 ${valueClass}">${item.value !== null ? item.value : '&gt;200'}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2 py-1 rounded text-xs font-medium ${statusClass}">${statusText}</span>
+                    </td>
+                    <td class="py-3 px-4 text-slate-400">${item.note}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 绘制图表
+        function renderChart() {
+            const ctx = document.getElementById('pressureChart').getContext('2d');
+            
+            const chartData = monitoringData.map(item => item.value !== null ? item.value : 205);
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: '土压力 (kPa)',
+                        data: chartData,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#e2e8f0',
+                            bodyColor: '#e2e8f0',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const idx = context.dataIndex;
+                                    const value = monitoringData[idx].value;
+                                    return `土压力: ${value !== null ? value + ' kPa' : '>200 kPa (超量程)'}`;
+                                }
+                            }
+                        },
+                        annotation: {
+                            annotations: {
+                                // 200kPa量程线
+                                rangeLine: {
+                                    type: 'line',
+                                    yMin: 200,
+                                    yMax: 200,
+                                    borderColor: '#ef4444',
+                                    borderWidth: 2,
+                                    borderDash: [6, 4],
+                                    label: {
+                                        display: true,
+                                        content: '传感器量程上限 200kPa',
+                                        position: 'end',
+                                        backgroundColor: '#ef4444',
+                                        color: '#fff',
+                                        padding: 4
+                                    }
+                                },
+                                // 正常区间背景
+                                normalZone: {
+                                    type: 'box',
+                                    xMin: -0.5,
+                                    xMax: 17.5,
+                                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                    borderWidth: 0
+                                },
+                                // 突变区间背景
+                                warningZone: {
+                                    type: 'box',
+                                    xMin: 17.5,
+                                    xMax: 19.5,
+                                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                                    borderWidth: 0
+                                },
+                                // 超量程区间背景
+                                dangerZone: {
+                                    type: 'box',
+                                    xMin: 19.5,
+                                    xMax: 23.5,
+                                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                                    borderWidth: 0
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.5)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            min: 60,
+                            max: 220,
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.5)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                callback: function(value) {
+                                    return value + ' kPa';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            renderDataTable();
+            renderChart();
+        });
+    </script>
+</body>
+</html>
